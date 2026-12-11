@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+
+/* ------------------------------------------------------------------
+   Studio lighting + backdrop, modelled on the brand's bottle film:
+   black sweep, a warm-grey glow behind the bottle, two tall strip
+   lights that put a bright vertical edge on each side of the PET.
+   ------------------------------------------------------------------ */
+
+/** Environment map from a tiny virtual studio (rendered once into PMREM). */
+export function makeStudioEnvironment(renderer) {
+  const env = new THREE.Scene();
+  env.background = new THREE.Color(0x000000);
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const panel = (w, h, d, x, y, z, intensity, color = 0xffffff) => {
+    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity) });
+    const mesh = new THREE.Mesh(box, m);
+    mesh.scale.set(w, h, d); mesh.position.set(x, y, z);
+    mesh.lookAt(0, y * 0.3, 0);
+    env.add(mesh);
+  };
+  // dark room shell (keeps reflections black, like a cyclorama)
+  const room = new THREE.Mesh(new THREE.BoxGeometry(40, 30, 40), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide }));
+  env.add(room);
+  // tall strip boxes behind-left and behind-right: the bright edge lines in the footage
+  panel(1.2, 16, 0.2, -7.5, 1, -4.5, 9, 0xfff6ec);
+  panel(1.2, 16, 0.2, 7.5, 1, -4.5, 7, 0xf4f8ff);
+  // big soft box overhead, slightly to the front
+  panel(10, 0.2, 6, 0, 11, 2, 2.2, 0xffffff);
+  // weak frontal fill so the black print and cap read
+  panel(8, 6, 0.2, -2, 1, 12, 0.35, 0xfff2e6);
+  // warm backdrop glow behind the bottle (lights the water from behind)
+  panel(12, 8, 0.2, 0, -2, -14, 1.1, 0xb9b0a8);
+  // floor bounce
+  panel(20, 0.2, 20, 0, -9, 0, 0.12, 0xffffff);
+
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const rt = pmrem.fromScene(env, 0.02);
+  pmrem.dispose();
+  env.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+  return rt.texture;
+}
+
+/** Full-screen backdrop that lives inside the scene, so the water refracts it.
+ *  Radial warm-grey glow on black with blue-noise-ish dithering (no banding on phones). */
+export function makeBackdrop() {
+  const uniforms = {
+    uCenter: { value: new THREE.Vector2(0.62, 0.42) },
+    uRadius: { value: new THREE.Vector2(0.36, 0.44) },
+    uColor: { value: new THREE.Color(0x8f8883) },
+    uTint: { value: new THREE.Color(0x00aeef) },
+    uTintAmt: { value: 0 },
+    uIntensity: { value: 1 },
+    uAspect: { value: 1 },
+    uTime: { value: 0 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    depthWrite: false,
+    vertexShader: /* glsl */`
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: /* glsl */`
+      varying vec2 vUv;
+      uniform vec2 uCenter, uRadius;
+      uniform vec3 uColor, uTint;
+      uniform float uTintAmt, uIntensity, uAspect, uTime;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main() {
+        vec2 p = vUv - uCenter;
+        p.x *= uAspect;
+        vec2 r = uRadius; r.x *= max(uAspect, 0.6);
+        float d = length(p / r);
+        // soft falloff with a long tail, like a lit sweep fading to black
+        float g = exp(-d * d * 1.8) * 0.78 + exp(-d * 2.4) * 0.07;
+        vec3 col = mix(uColor, uTint * 0.55, uTintAmt) * g * uIntensity;
+        // slight vignette
+        col *= smoothstep(1.35, 0.25, length((vUv - 0.5) * vec2(uAspect, 1.0)));
+        // dither: two-pixel noise kills 8-bit gradient banding
+        col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0 * 1.5;
+        gl_FragColor = vec4(col, 1.0);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -10;
+  return { mesh, uniforms };
+}
+
+/** Size + place the backdrop so it fills the view at a fixed distance behind the bottle. */
+export function fitBackdrop(mesh, camera, distance) {
+  const h = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * distance;
+  mesh.scale.set(h * camera.aspect * 1.04, h * 1.04, 1);
+  mesh.position.set(0, 0, -distance);
+}

@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Hydor | Transform How You Hydrate</title>
+  <meta name="description" content="Welcome to water in its highest form. Hydor unlocks a brand-new level of cellular hydration, backed by patented, property-changing science.">
+  <meta property="og:title" content="Hydor | Cellular Hydration">
+  <meta property="og:description" content="Transform how you hydrate.">
+  <meta property="og:image" content="media/studio.jpg">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="media/studio-portrait.jpg" as="image" media="(max-aspect-ratio: 4/5)">
+</head>
+<body>
+  <a class="skip" href="#shop">Skip to shop</a>
+
+  <!-- ============ preloader ============ -->
+  <div class="pre" id="pre" aria-hidden="true">
+    <div class="pre__mark">
+      <span class="wm wm--xl" data-wordmark></span>
+    </div>
+    <div class="pre__foot">
+      <span class="pre__count" id="pre-count">000</span>
+      <span class="pre__bar"><i id="pre-bar"></i></span>
+      <button class="pre__skip" id="pre-skip" type="button">Skip intro</button>
+    </div>
+  </div>
+
+  <!-- ============ header ============ -->
+  <header class="bar" id="bar">
+    <a class="bar__logo" href="#top" aria-label="Hydor home"><span class="wm" data-wordmark></span></a>
+    <nav class="bar__nav" aria-label="Main">
+      <a href="#science" data-scene="2">Science</a>
+      <a href="#story">Story</a>
+      <a href="#shop">Shop</a>
+    </nav>
+    <button class="bar__cart" id="cart-open" type="button" aria-label="Open cart, 0 items" aria-controls="cart">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 8h11l-1 12h-9z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+      <span class="bar__count" id="cart-count" hidden>0</span>
+    </button>
+  </header>
+
+  <main id="top">
+    <!-- ============ the 3D stage: one bottle, six scenes ============ -->
+    <section class="root" id="root" aria-label="Hydor bottle story">
+      <div class="stage" id="stage">
+        <canvas class="gl" id="gl" aria-hidden="true"></canvas>
+
+        <!-- shown when WebGL is unavailable: the brand's own studio footage -->
+        <div class="fallback" id="fallback" hidden>
+          <video muted playsinline loop preload="none" poster="media/studio-portrait.jpg" aria-hidden="true">
+            <source src="media/studio-portrait.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)">
+            <source src="media/studio-1280.mp4" type="video/mp4">
+          </video>
+        </div>
+
+        <div class="copy">
+          <!-- 0: hero -->
+          <div class="scene scene--hero fx" data-a="0" data-b="0" data-first>
+            <p class="eyebrow">Welcome to the world of Hydor</p>
+            <h1 class="display">
+              <span class="line"><span>Transform How</span></span>
+              <span class="line"><span>You <em class="pill">Hydrate</em></span></span>
+            </h1>
+            <p class="lede">Welcome to water in its highest form. Hydor unlocks a brand-new level of cellular hydration — all backed by patented, property-changing science. It’s improved performance you’ll taste and feel.</p>
+            <div class="ctas">
+              <a class="btn btn--blue" href="#shop" data-buy>Buy Hydor</a>
+              <a class="btn btn--ghost" href="#science" data-scene="2">See the science</a>
+            </div>
+          </div>
+
+          <!-- 1: wordmark moment -->
+          <div class="scene scene--center fx" data-a="1" data-b="1">
+            <h2 class="display display--xl" id="science">This Is <span class="nowrap">Cellular</span> <em class="pill">Hydration</em></h2>
+          </div>
+
+          <!-- 2–4: Boost / Drink / Live -->
+          <div class="scene scene--side scene--right fx" data-a="2" data-b="2">
+            <h2 class="display"><em class="pill">Boost It</em></h2>
+            <p class="lede">After water is passed through conventional treatments, Hydor’s patented process restructures the water molecules, and infuses them back into the treated water. It’s highly purified, non-toxic, economical, and sustainable.</p>
+          </div>
+          <div class="scene scene--side scene--left fx" data-a="3" data-b="3">
+            <h2 class="display"><em class="pill">Drink It</em></h2>
+            <p class="lede">Hydor water increases hydration, reduces water loss, and preserves cognition during prolonged exercise heat stress. The results are clear when there’s just one ingredient — water.</p>
+          </div>
+          <div class="scene scene--side scene--right fx" data-a="4" data-b="4">
+            <h2 class="display"><em class="pill">Live It</em></h2>
+            <p class="lede">Hydor was created to transform the way you live — go further, recover faster, and experience more of life’s most memorable moments. Hydor your life.</p>
+          </div>
+
+          <!-- 5: close -->
+          <div class="scene scene--end fx" data-a="5" data-b="5">
+            <h2 class="display display--xl">It’s Just <em class="pill">Water.</em></h2>
+            <p class="ingredients"><span>Ingredients</span> Water</p>
+            <a class="btn btn--blue" href="#shop" data-buy>Shop Hydor</a>
+          </div>
+        </div>
+
+        <!-- chrome on top of the stage -->
+        <div class="steps fx" data-a="2" data-b="4" aria-hidden="true">
+          <span class="steps__count" id="step-count">01 / 03</span>
+          <span class="steps__dots"><i></i><i></i><i></i></span>
+        </div>
+        <p class="hint fx" data-a="0" data-b="0" id="drag-hint" aria-hidden="true"><span>Drag the bottle to turn it</span></p>
+        <div class="scroll-cue fx" data-a="0" data-b="0" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
+
+    <!-- ============ real footage, revealed through the droplet ============ -->
+    <section class="film" id="story" aria-label="Hydor in the field">
+      <div class="film__pin">
+        <div class="film__drop" id="film-drop">
+          <video id="film-video" muted playsinline loop preload="metadata" poster="media/lifestyle-poster.jpg" aria-label="Hydor lifestyle film: hiking at sunset and a morning on the golf course">
+            <source src="media/lifestyle-portrait.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)">
+            <source src="media/lifestyle-1280.mp4" type="video/mp4">
+          </video>
+        </div>
+        <svg class="film__glow" viewBox="0 0 100 124" aria-hidden="true"><defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path d="M50 2 L85.78 42 A48 48 0 1 1 14.22 42 Z" fill="none" stroke="#00AEEF" stroke-width="2.4" filter="url(#glow)"/><path d="M50 2 L85.78 42 A48 48 0 1 1 14.22 42 Z" fill="none" stroke="#5fd3ff" stroke-width=".6"/></svg>
+        <div class="film__copy">
+          <p class="eyebrow">Live It</p>
+          <h2 class="display">Go further. <br>Recover faster.</h2>
+        </div>
+        <button class="film__play" id="film-play" type="button" hidden>Play film</button>
+      </div>
+    </section>
+
+    <section class="stills" aria-label="Hydor moments">
+      <figure class="still still--tall"><img src="media/drink.jpg" alt="A hiker drinking Hydor at sunset in the desert" loading="lazy" decoding="async" width="1600" height="900"></figure>
+      <figure class="still"><img src="media/hike.jpg" alt="Two hikers on a desert trail beneath a rock face, one carrying a Hydor bottle" loading="lazy" decoding="async" width="1600" height="900"></figure>
+      <figure class="still"><img src="media/tee.jpg" alt="A Hydor bottle beside the tee on a golf course" loading="lazy" decoding="async" width="1600" height="900"></figure>
+    </section>
+
+    <!-- ============ shop ============ -->
+    <section class="shop" id="shop" aria-labelledby="shop-title">
+      <div class="shop__media">
+        <div class="shop__frame" id="pack-frame">
+          <img id="pack-img" alt="Hydor bottle" src="media/studio-portrait.jpg" width="720" height="960">
+          <span class="shop__count" id="pack-count" aria-hidden="true"></span>
+          <span class="shop__note">3D render · pack shown as bottle count</span>
+        </div>
+        <ol class="shop__thumbs" id="pack-thumbs" aria-label="Pack previews"></ol>
+      </div>
+
+      <form class="shop__panel" id="buy-form" novalidate>
+        <p class="eyebrow">Shop</p>
+        <h2 class="shop__title" id="shop-title"><span class="wm" data-wordmark></span> <span class="shop__sub">Cellular Hydration Water</span></h2>
+        <p class="shop__price"><span id="price-now"></span> <s id="price-was" hidden></s> <span class="shop__per" id="price-per"></span></p>
+
+        <fieldset class="opts">
+          <legend>Pack size</legend>
+          <div class="packs" id="packs"></div>
+        </fieldset>
+
+        <fieldset class="opts">
+          <legend>Purchase</legend>
+          <div class="plans" id="plans"></div>
+        </fieldset>
+
+        <div class="buy-row">
+          <div class="qty" role="group" aria-label="Quantity">
+            <button type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+            <input id="qty" type="number" inputmode="numeric" min="1" max="99" value="1" aria-label="Quantity">
+            <button type="button" data-step="1" aria-label="Increase quantity">+</button>
+          </div>
+          <button class="btn btn--blue btn--wide" type="submit" id="add-btn"><span>Add to cart</span> <span class="btn__sum" id="add-sum"></span></button>
+        </div>
+        <ul class="assure">
+          <li>Free standard shipping over <span id="free-over"></span></li>
+          <li>Subscribe and save 10% on every delivery</li>
+        </ul>
+      </form>
+    </section>
+
+    <!-- ============ questions (site copy only) ============ -->
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 class="display display--md" id="faq-title">Questions</h2>
+      <details>
+        <summary>What makes Hydor different?</summary>
+        <p>After water is passed through conventional treatments, Hydor’s patented process restructures the water molecules, and infuses them back into the treated water.</p>
+      </details>
+      <details>
+        <summary>What’s in it?</summary>
+        <p>Just one ingredient: water. It’s highly purified, non-toxic, economical, and sustainable.</p>
+      </details>
+      <details>
+        <summary>What does it do for me?</summary>
+        <p>Hydor water increases hydration, reduces water loss, and preserves cognition during prolonged exercise heat stress.</p>
+      </details>
+      <details>
+        <summary>Who makes Hydor?</summary>
+        <p>Hydor is bottled by Basha Bottling Co. LLC. Questions about an order? <a href="https://hydorwater.com/contact-us/" rel="noopener">Contact us</a>.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span class="wm wm--lg" data-wordmark></span>
+    <p class="foot__line">Hydor your life.</p>
+    <nav class="foot__nav" aria-label="Footer">
+      <a href="https://www.instagram.com/hydorwater/" rel="noopener" target="_blank">Instagram</a>
+      <a href="https://hydorwater.com/contact-us/" rel="noopener" target="_blank">Contact</a>
+      <a href="#shop">Shop</a>
+    </nav>
+    <p class="foot__fine">© <span id="year"></span> Basha Bottling Co. LLC. The bottle on this page is a real-time 3D model; photos and film are Hydor’s own footage.</p>
+  </footer>
+
+  <!-- mobile buy bar -->
+  <div class="buybar" id="buybar" aria-hidden="true">
+    <span class="buybar__label"><span class="wm" data-wordmark></span><span id="buybar-price"></span></span>
+    <a class="btn btn--blue btn--sm" href="#shop" data-buy tabindex="-1">Buy</a>
+  </div>
+
+  <!-- ============ cart drawer ============ -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="cart" id="cart" role="dialog" aria-modal="true" aria-labelledby="cart-title" hidden>
+    <header class="cart__head">
+      <h2 id="cart-title">Your cart <span id="cart-n"></span></h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close cart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5"/></svg>
+      </button>
+    </header>
+    <div class="cart__ship" id="cart-ship">
+      <p id="ship-msg"></p>
+      <span class="meter"><i id="ship-meter"></i></span>
+    </div>
+    <ul class="cart__lines" id="cart-lines"></ul>
+    <div class="cart__empty" id="cart-empty">
+      <p>Your cart is empty.</p>
+      <a class="btn btn--ghost" href="#shop" data-close>Shop Hydor</a>
+    </div>
+    <footer class="cart__foot" id="cart-foot">
+      <dl class="sum">
+        <div id="sum-save-row" hidden><dt>Subscription savings</dt><dd id="sum-save"></dd></div>
+        <div class="sum__total"><dt>Subtotal</dt><dd id="sum-sub"></dd></div>
+      </dl>
+      <p class="fine">Shipping and taxes are calculated at checkout.</p>
+      <button class="btn btn--blue btn--wide" type="button" id="checkout-btn">Checkout</button>
+    </footer>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </aside>
+
+  <!-- ============ checkout (demo) ============ -->
+  <div class="co" id="checkout" role="dialog" aria-modal="true" aria-labelledby="co-title" hidden>
+    <div class="co__inner">
+      <header class="co__head">
+        <span class="wm" data-wordmark></span>
+        <h2 id="co-title" class="sr">Checkout</h2>
+        <ol class="co__steps" id="co-steps">
+          <li data-step="info">Information</li>
+          <li data-step="ship">Shipping</li>
+          <li data-step="review">Review</li>
+        </ol>
+        <button class="icon-btn" type="button" data-co-close aria-label="Close checkout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.5"/></svg>
+        </button>
+      </header>
+
+      <details class="co__summary" id="co-summary">
+        <summary><span>Order summary</span> <strong id="co-total-top"></strong></summary>
+        <div id="co-summary-body"></div>
+      </details>
+
+      <div class="co__body">
+        <form class="co__pane" data-pane="info" novalidate>
+          <h3>Contact</h3>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required inputmode="email" autocapitalize="off" spellcheck="false"></label>
+          <h3>Shipping address</h3>
+          <div class="row2">
+            <label class="field"><span>First name</span><input name="first" autocomplete="given-name" required></label>
+            <label class="field"><span>Last name</span><input name="last" autocomplete="family-name" required></label>
+          </div>
+          <label class="field"><span>Address</span><input name="address1" autocomplete="address-line1" required></label>
+          <label class="field"><span>Apartment, suite (optional)</span><input name="address2" autocomplete="address-line2"></label>
+          <div class="row3">
+            <label class="field"><span>City</span><input name="city" autocomplete="address-level2" required></label>
+            <label class="field"><span>State</span><select name="state" autocomplete="address-level1" required></select></label>
+            <label class="field"><span>ZIP</span><input name="zip" autocomplete="postal-code" inputmode="numeric" required pattern="\d{5}(-\d{4})?"></label>
+          </div>
+          <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" autocomplete="tel"></label>
+          <button class="btn btn--blue btn--wide" type="submit">Continue to shipping</button>
+        </form>
+
+        <form class="co__pane" data-pane="ship" novalidate hidden>
+          <h3>Shipping method</h3>
+          <div class="ship-opts" id="ship-opts"></div>
+          <p class="co__addr" id="co-addr"></p>
+          <div class="co__nav">
+            <button class="btn btn--ghost" type="button" data-back="info">Back</button>
+            <button class="btn btn--blue" type="submit">Review order</button>
+          </div>
+        </form>
+
+        <form class="co__pane" data-pane="review" novalidate hidden>
+          <h3>Review</h3>
+          <div id="co-review"></div>
+          <div class="demo-note">
+            <strong>Demo checkout.</strong> No payment is taken and nothing ships. Connect Shopify or Stripe to take real orders.
+          </div>
+          <div class="co__nav">
+            <button class="btn btn--ghost" type="button" data-back="ship">Back</button>
+            <button class="btn btn--blue" type="submit" id="place-btn">Place order</button>
+          </div>
+        </form>
+
+        <div class="co__pane co__done" data-pane="done" hidden tabindex="-1">
+          <svg class="done-drop" viewBox="0 -16 100 120" aria-hidden="true"><path pathLength="1" d="M50 -11.5 L82.25 28.38 A41.5 41.5 0 1 1 17.75 28.38 Z"/></svg>
+          <h3>Thank you</h3>
+          <p id="done-msg"></p>
+          <button class="btn btn--blue" type="button" data-co-close>Back to Hydor</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
