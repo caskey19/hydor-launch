@@ -11,6 +11,27 @@ import { mountCheckout } from './cart/checkout.js';
 import { clamp, smooth } from './util.js';
 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* iOS-safe video: pick the file in JS (Safari ignores <source media>), force the
+   muted/inline flags as properties, and if autoplay is refused (Low Power Mode,
+   data saver) start on the first touch or scroll instead. */
+const portraitScreen = matchMedia('(max-aspect-ratio: 1/1)').matches;
+const pendingVideos = new Set();
+function prepVideo(v) {
+  v.muted = true; v.defaultMuted = true; v.playsInline = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+  const src = portraitScreen ? v.dataset.portrait : v.dataset.landscape;
+  if (src && !v.src.endsWith(src)) { v.src = src; v.load(); }
+}
+function playVideo(v) {
+  if (reduce) return Promise.resolve(false);
+  prepVideo(v);
+  const p = v.play();
+  return (p ? p : Promise.resolve()).then(() => { pendingVideos.delete(v); return true; }).catch(() => { pendingVideos.add(v); return false; });
+}
+const kick = () => pendingVideos.forEach((v) => { if (v.dataset.wanted === '1') playVideo(v); });
+['touchend', 'click', 'keydown', 'scroll'].forEach((ev) => addEventListener(ev, kick, { passive: true }));
+document.querySelectorAll('video[data-portrait]').forEach(prepVideo);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const $ = (s) => document.querySelector(s);
 
@@ -33,8 +54,10 @@ const wVideo = $('#welcome-video');
 const wCopy = $('.welcome__copy');
 const wScroll = $('.welcome__scroll');
 let loaded = 0;
-if (matchMedia('(min-aspect-ratio: 1/1)').matches) wVideo.poster = 'media/studio.jpg';
+if (!portraitScreen) wVideo.poster = 'media/studio.jpg';
 if (reduce) { wVideo.removeAttribute('autoplay'); wVideo.pause(); }
+wVideo.dataset.wanted = '1';
+playVideo(wVideo);
 const startWelcome = () => requestAnimationFrame(() => welcome.classList.add('in'));
 // wait for the font (so the wordmark doesn't reflow mid-animation), but never longer than 1.2s
 Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(startWelcome);
@@ -53,7 +76,8 @@ function welcomeScroll() {
 }
 new IntersectionObserver(([e]) => {
   if (reduce) return;
-  if (e.isIntersecting) wVideo.play().catch(() => {}); else wVideo.pause();
+  wVideo.dataset.wanted = e.isIntersecting ? '1' : '0';
+  if (e.isIntersecting) playVideo(wVideo); else wVideo.pause();
 }).observe(welcome);
 
 /* ------------------------------------------------------------------
@@ -143,7 +167,8 @@ function useFallback() {
   $('#drag-hint').hidden = true;
   const v = fb.querySelector('video');
   v.preload = 'auto';
-  if (!reduce) v.play().catch(() => {});
+  v.dataset.wanted = '1';
+  playVideo(v);
   stage.classList.add('ready');
 }
 
@@ -197,12 +222,13 @@ function film() {
 }
 new IntersectionObserver(([e]) => {
   filmIn = e.isIntersecting;
-  if (filmIn && !reduce) { video.preload = 'auto'; video.play().catch(() => { playBtn.hidden = false; }); }
+  video.dataset.wanted = filmIn ? '1' : '0';
+  if (filmIn && !reduce) { video.preload = 'auto'; playVideo(video).then((ok) => { if (!ok) playBtn.hidden = false; }); }
   else if (!filmIn) video.pause();
 }, { threshold: 0.05 }).observe(filmEl);
 if (reduce) playBtn.hidden = false;
 playBtn.addEventListener('click', () => {
-  if (video.paused) { video.play(); playBtn.textContent = 'Pause film'; }
+  if (video.paused) { prepVideo(video); video.play(); playBtn.textContent = 'Pause film'; }
   else { video.pause(); playBtn.textContent = 'Play film'; }
 });
 
