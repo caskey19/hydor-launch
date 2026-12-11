@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { DIM, decalMats, createBottle } from './bottle.js';
-import { makeStudioEnvironment, makeBackdrop, fitBackdrop } from './studio.js';
+import { makeStudioEnvironment, makeBackdrop, fitBackdrop, addStudioLights } from './studio.js';
 
 /* ------------------------------------------------------------------
    Pack images for the shop and cart, rendered once from the same 3D
@@ -11,10 +11,9 @@ import { makeStudioEnvironment, makeBackdrop, fitBackdrop } from './studio.js';
 // cannot refract another transmissive bottle in real-time WebGL, so overlap looks wrong.
 // The pack count itself is shown as a label on the image.
 const LAYOUTS = {
-  single: { n: 1, elev: 0.05 },
-  six: { n: 3, elev: 0.1 },
-  twelve: { n: 4, elev: 0.12 },
-  case: { n: 5, elev: 0.14 },
+  twelve: { n: 3, elev: 0.1 },
+  case: { n: 4, elev: 0.12 },
+  double: { n: 5, elev: 0.14 },
 };
 
 function setDecalsForCamera(root, camera) {
@@ -50,6 +49,7 @@ export async function renderPackShots({ size = 720, ids = Object.keys(LAYOUTS) }
 
   const scene = new THREE.Scene();
   scene.environment = makeStudioEnvironment(renderer);
+  addStudioLights(scene);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.5, 600);
   scene.add(camera);
   const bd = makeBackdrop();

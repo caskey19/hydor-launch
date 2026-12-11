@@ -59,7 +59,7 @@ export function makeCondensation(size = 1024, seed = 7) {
   };
 
   // stamp one bead: a flattened dome, slightly heavier at the bottom (gravity)
-  const stamp = (x, y, r, flat = 0.55, sag = 1.18) => {
+  const stamp = (x, y, r, flat = 0.75, sag = 1.18) => {
     const R = Math.ceil(r * sag) + 2;
     for (let j = -R; j <= R; j++) {
       const yy = j > 0 ? j / sag : j;           // bulge downward
@@ -116,7 +116,7 @@ export function makeCondensation(size = 1024, seed = 7) {
 
   // beads, largest first so the small ones fill the gaps
   const tiers = [
-    [34, 12, 21], [150, 6.5, 12], [1300, 3, 6.5], [6500, 1.3, 3], [14000, 0.6, 1.3],
+    [46, 12, 22], [170, 5, 12], [800, 2.2, 5], [4000, 1, 2.2], [16000, 0.45, 1],
   ];
   for (const [count, rmin, rmax] of tiers) {
     const n = Math.round(count * (S / 1024) ** 2);
@@ -159,7 +159,7 @@ export function makeCondensation(size = 1024, seed = 7) {
     // roughness: glossy bead tops, misty film elsewhere with a little grain
     const m = mist[p];
     const grain = (rand() - 0.5) * 0.08;
-    const rough = h[p] > 0.05 ? 0.03 : 0.07 + m * (0.42 + grain);
+    const rough = h[p] > 0.05 ? 0.03 : 0.06 + m * (0.3 + grain);
     rImg.data[o] = rImg.data[o + 1] = rImg.data[o + 2] = Math.max(0, Math.min(255, rough * 255));
     rImg.data[o + 3] = 255;
   }

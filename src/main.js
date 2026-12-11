@@ -25,36 +25,36 @@ const cartUI = mountCart({ onCheckout: () => checkout.open() });
 mountShop({ onAdded: (key) => cartUI.added(key) });
 
 /* ------------------------------------------------------------------
-   Preloader: counts real progress (fonts, environment, bottle textures)
+   Welcome: the hydorwater.com opening on the studio film.
+   The 3D bottle loads underneath while this plays, so there is no preloader.
    ------------------------------------------------------------------ */
-const pre = $('#pre');
-const preBar = $('#pre-bar');
-const preNum = $('#pre-count');
-let loaded = 0, preDone = false;
-const preStart = performance.now();
-const MIN_PRE = 1500, MAX_PRE = 6000;
-let introCb = null;
+const welcome = $('#welcome');
+const wVideo = $('#welcome-video');
+const wCopy = $('.welcome__copy');
+const wScroll = $('.welcome__scroll');
+let loaded = 0;
+if (matchMedia('(min-aspect-ratio: 1/1)').matches) wVideo.poster = 'media/studio.jpg';
+if (reduce) { wVideo.removeAttribute('autoplay'); wVideo.pause(); }
+const startWelcome = () => requestAnimationFrame(() => welcome.classList.add('in'));
+// wait for the font (so the wordmark doesn't reflow mid-animation), but never longer than 1.2s
+Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]).then(startWelcome);
+wScroll.addEventListener('click', (e) => { e.preventDefault(); goScene(0); });
 
-function finishPre() {
-  if (preDone) return;
-  preDone = true;
-  pre.classList.add('gone');
-  document.body.classList.add('ready');
-  introCb?.();
+function welcomeScroll() {
+  const r = welcome.getBoundingClientRect();
+  if (r.bottom < 0) return;
+  const p = clamp(-r.top / Math.max(1, r.height - innerHeight));
+  // copy lifts away first, then the film sinks into black as the 3D stage arrives
+  wCopy.style.opacity = (1 - smooth(p / 0.55)).toFixed(3);
+  wCopy.style.translate = `0 ${(-p * 60).toFixed(1)}px`;
+  wScroll.style.opacity = (1 - smooth(p / 0.25)).toFixed(3);
+  wVideo.style.opacity = welcome.classList.contains('in') ? (1 - smooth((p - 0.35) / 0.6)).toFixed(3) : '';
+  wVideo.style.scale = (1 + p * 0.12).toFixed(4);
 }
-$('#pre-skip').addEventListener('click', finishPre);
-if (reduce) finishPre();
-
-function preTick(now) {
-  if (preDone) return;
-  const t = clamp((now - preStart) / MIN_PRE);
-  const shown = Math.min(t, loaded);
-  preBar.style.transform = `scaleX(${shown})`;
-  preNum.textContent = String(Math.round(shown * 100)).padStart(3, '0');
-  if ((shown >= 1 && loaded >= 1) || now - preStart > MAX_PRE) setTimeout(finishPre, 180);
-  else requestAnimationFrame(preTick);
-}
-requestAnimationFrame(preTick);
+new IntersectionObserver(([e]) => {
+  if (reduce) return;
+  if (e.isIntersecting) wVideo.play().catch(() => {}); else wVideo.pause();
+}).observe(welcome);
 
 /* ------------------------------------------------------------------
    Scroll → scene coordinate (holds on each scene, eases between)
@@ -119,7 +119,7 @@ function paint() {
 }
 
 let ticking = false;
-const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; paint(); film(); }); } };
+const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; paint(); film(); welcomeScroll(); }); } };
 addEventListener('scroll', onScroll, { passive: true });
 addEventListener('resize', onScroll);
 document.addEventListener('overlay', (e) => { overlayOpen = e.detail; paint(); });
@@ -144,7 +144,7 @@ function useFallback() {
   const v = fb.querySelector('video');
   v.preload = 'auto';
   if (!reduce) v.play().catch(() => {});
-  loaded = 1;
+  stage.classList.add('ready');
 }
 
 if (!webglOK() || new URLSearchParams(location.search).has('nogl')) {
@@ -155,11 +155,10 @@ if (!webglOK() || new URLSearchParams(location.search).has('nogl')) {
     if (!stageApi) return useFallback();
     stageApi.lost = useFallback;
     canvas.classList.add('on');
-    const startIntro = () => stageApi.startIntro();
-    if (preDone) startIntro(); else introCb = startIntro;
     paint();
     // pause rendering when the stage is off screen
     new IntersectionObserver(([e]) => stageApi.setVisible(e.isIntersecting)).observe(stage);
+    if (stage.classList.contains('ready')) stageApi.startIntro();
     document.addEventListener('visibilitychange', () => stageApi.setVisible(!document.hidden));
     // hide the drag hint once someone has turned the bottle
     const hint = $('#drag-hint');
@@ -211,5 +210,14 @@ playBtn.addEventListener('click', () => {
 const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: 0.2 });
 document.querySelectorAll('.still').forEach((s) => io.observe(s));
 
+// the bottle rises and the hero copy reveals the first time the stage comes into view
+new IntersectionObserver(([e], obs) => {
+  if (!e.isIntersecting) return;
+  stage.classList.add('ready');
+  stageApi?.startIntro();
+  obs.disconnect();
+}, { threshold: 0.3 }).observe(stage);
+
 paint();
 film();
+welcomeScroll();

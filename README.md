@@ -17,12 +17,12 @@ Production build: `npm run build`, then `npm run preview` (http://localhost:4173
 
 ## What's where
 
-- `index.html`: all page markup and copy (copy is taken from hydorwater.com).
+- `index.html`: all page markup and copy (copy is taken from hydorwater.com). The page opens like hydorwater.com: "Welcome to the World of HYDOR" over the studio bottle film, then the 3D bottle takes over as you scroll.
 - `src/three/bottle.js`: the bottle model. Proportions were measured from Hydor's own footage; the numbers are in `DIM` and the print layout is the `front.layout` block.
 - `src/three/textures.js`: condensation, the printed HYDOR logo with the droplet O, and the back print, all generated in code.
 - `src/three/stage.js`: lighting, camera and the six scroll scenes (`PORTRAIT` for phones, `LANDSCAPE` for wider screens).
 - `src/three/packshots.js`: renders the pack images used in the shop and cart.
-- `src/products.js`: **prices, pack sizes, subscription discount and shipping. These are placeholders**, since the real site lists none. Edit them here and the shop, cart and checkout all follow.
+- `src/products.js`: **prices, case sizes (12, 24, 48), subscription discount and shipping. These are placeholders**, since the real site lists none. Edit them here and the shop, cart and checkout all follow.
 - `src/cart/`: cart (saved in localStorage, synced across tabs) and the demo checkout.
 - `public/media/`: frames and web-sized cuts of `Hydor_Bottle_Video_C.mp4` and `Hydor_Media_Block_Video_v3_C.mp4`.
 

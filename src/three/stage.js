@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createBottle, DIM } from './bottle.js';
-import { makeStudioEnvironment, makeBackdrop, fitBackdrop } from './studio.js';
+import { makeStudioEnvironment, makeBackdrop, fitBackdrop, addStudioLights } from './studio.js';
 
 /* ------------------------------------------------------------------
    One bottle, six scenes. Scroll position gives a continuous scene
@@ -58,6 +58,7 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
   const scene = new THREE.Scene();
   onProgress(0.15);
   scene.environment = makeStudioEnvironment(renderer);
+  addStudioLights(scene);
   onProgress(0.3);
 
   const camera = new THREE.PerspectiveCamera(22, 1, 0.5, 400);

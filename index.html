@@ -12,22 +12,10 @@
   <meta property="og:description" content="Transform how you hydrate.">
   <meta property="og:image" content="media/studio.jpg">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="media/studio-portrait.jpg" as="image" media="(max-aspect-ratio: 4/5)">
+  <link rel="preload" href="media/studio-portrait.jpg" as="image" media="(max-aspect-ratio: 1/1)">
 </head>
 <body>
   <a class="skip" href="#shop">Skip to shop</a>
-
-  <!-- ============ preloader ============ -->
-  <div class="pre" id="pre" aria-hidden="true">
-    <div class="pre__mark">
-      <span class="wm wm--xl" data-wordmark></span>
-    </div>
-    <div class="pre__foot">
-      <span class="pre__count" id="pre-count">000</span>
-      <span class="pre__bar"><i id="pre-bar"></i></span>
-      <button class="pre__skip" id="pre-skip" type="button">Skip intro</button>
-    </div>
-  </div>
 
   <!-- ============ header ============ -->
   <header class="bar" id="bar">
@@ -44,6 +32,22 @@
   </header>
 
   <main id="top">
+    <!-- ============ welcome: the hydorwater.com opening, on the brand's studio film ============ -->
+    <section class="welcome" id="welcome" aria-label="Welcome to the world of Hydor">
+      <div class="welcome__pin">
+        <video class="welcome__video" id="welcome-video" muted playsinline loop autoplay preload="auto" poster="media/studio-portrait.jpg" aria-hidden="true">
+          <source src="media/studio-portrait.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)">
+          <source src="media/studio-1280.mp4" type="video/mp4">
+        </video>
+        <div class="welcome__shade" aria-hidden="true"></div>
+        <div class="welcome__copy">
+          <p class="welcome__eyebrow">Welcome to the World of</p>
+          <h1 class="welcome__mark"><span class="wm wm--hero" data-wordmark></span></h1>
+        </div>
+        <a class="welcome__scroll" href="#root" aria-label="Scroll to explore"><span>Scroll</span><i></i></a>
+      </div>
+    </section>
+
     <!-- ============ the 3D stage: one bottle, six scenes ============ -->
     <section class="root" id="root" aria-label="Hydor bottle story">
       <div class="stage" id="stage">
@@ -60,11 +64,10 @@
         <div class="copy">
           <!-- 0: hero -->
           <div class="scene scene--hero fx" data-a="0" data-b="0" data-first>
-            <p class="eyebrow">Welcome to the world of Hydor</p>
-            <h1 class="display">
+                        <h2 class="display">
               <span class="line"><span>Transform How</span></span>
               <span class="line"><span>You <em class="pill">Hydrate</em></span></span>
-            </h1>
+            </h2>
             <p class="lede">Welcome to water in its highest form. Hydor unlocks a brand-new level of cellular hydration — all backed by patented, property-changing science. It’s improved performance you’ll taste and feel.</p>
             <div class="ctas">
               <a class="btn btn--blue" href="#shop" data-buy>Buy Hydor</a>

@@ -15,11 +15,11 @@ export const PRODUCT = {
   volume: '', // e.g. '1 L' once confirmed; left empty rather than guessed
 };
 
+// Sold by the case, like bottled water is bought online.
 export const PACKS = [
-  { id: 'single', label: 'Single bottle', short: '1', count: 1, price: 3.5 },
-  { id: 'six', label: '6-pack', short: '6', count: 6, price: 19 },
-  { id: 'twelve', label: '12-pack', short: '12', count: 12, price: 36, badge: 'Popular' },
-  { id: 'case', label: 'Case of 24', short: '24', count: 24, price: 66, badge: 'Best value' },
+  { id: 'twelve', label: '12-pack', short: '12', count: 12, price: 36 },
+  { id: 'case', label: 'Case of 24', short: '24', count: 24, price: 66, badge: 'Popular' },
+  { id: 'double', label: '2 cases · 48', short: '48', count: 48, price: 124, badge: 'Best value' },
 ];
 
 export const PLANS = [

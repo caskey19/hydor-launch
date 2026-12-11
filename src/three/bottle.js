@@ -16,7 +16,7 @@ import { makeCondensation, makeFrontPrint, makeBackPrint } from './textures.js';
 export const DIM = {
   R: 1,
   baseR: 0.16,          // rounded heel
-  shoulderY: 5.4,       // body becomes shoulder (dome ≈ 0.4 × Ø tall, from the golf-course frame)
+  shoulderY: 5.22,       // body becomes shoulder (dome ≈ 0.4 × Ø tall, from the golf-course frame)
   neckR: 0.6,
   neckY: 6.18,          // top of shoulder dome
   fill: 6.02,           // water line, just under the neck
@@ -52,8 +52,9 @@ function outerProfile({ to = DIM.neckY + 0.12, inset = 0 } = {}) {
   for (let i = 1; i <= 22; i++) {
     const t = (i / 22) * (Math.PI / 2);
     const c = Math.cos(t), s = Math.sin(t);
-    const r = DIM.neckR + a * Math.pow(c, 0.82);
-    const y = DIM.shoulderY + b * Math.pow(s, 1.15);
+    // near-elliptical dome, a touch fuller at the top so the neck sits on a soft crown
+    const r = DIM.neckR + a * Math.pow(c, 0.95);
+    const y = DIM.shoulderY + b * Math.pow(s, 0.92);
     if (y > to) break;
     pts.push(new THREE.Vector2(r - (inset ? inset * (1 - c) : 0), y));
   }
@@ -188,14 +189,15 @@ export async function createBottle({ quality = 'high', envIntensity = 1 } = {}) 
     transmission: 1,
     thickness: 1.7,
     ior: 1.34,
-    attenuationColor: new THREE.Color('#dfe9ec'),
-    attenuationDistance: 9,
+    // a little density so the core reads as deep, cold water rather than grey glass
+    attenuationColor: new THREE.Color('#b9c8cf'),
+    attenuationDistance: 4.5,
     dispersion: quality === 'low' ? 0 : 0.6,
     specularIntensity: 1,
     clearcoat: 1,
     clearcoatRoughness: 0.04,
     clearcoatNormalMap: cond.normal,
-    clearcoatNormalScale: new THREE.Vector2(1.1, 1.1),
+    clearcoatNormalScale: new THREE.Vector2(1.0, 1.0),
     envMapIntensity: envIntensity,
   });
 
@@ -246,12 +248,12 @@ export async function createBottle({ quality = 'high', envIntensity = 1 } = {}) 
       top: 5.3,
       capH: 0.5,            // letter cap height across the bottle (≈ 0.25 × Ø)
       start: 0.8,           // H starts this high above the base
-      length: 3.55,         // H to R (≈ 1.8 × Ø)
+      length: 3.25,         // H to R (≈ 1.6 × Ø, from the drinking shot)
       baselineS: 0.07,      // letters sit to the left of this line (tops face left)
-      subCapH: 0.15,        // CELLULAR HYDRATION ≈ 0.3 × logo cap height
+      subCapH: 0.13,        // CELLULAR HYDRATION ≈ 0.3 × logo cap height
       subStart: 0.82,
-      subLength: 3.5,       // runs the same length as the word mark
-      subBaselineS: 0.41,
+      subLength: 3.2,       // runs the same length as the word mark
+      subBaselineS: 0.36,
     },
   };
   const [frontTex, backTex] = await Promise.all([

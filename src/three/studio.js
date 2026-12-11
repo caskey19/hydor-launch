@@ -22,8 +22,10 @@ export function makeStudioEnvironment(renderer) {
   const room = new THREE.Mesh(new THREE.BoxGeometry(40, 30, 40), new THREE.MeshBasicMaterial({ color: 0x050505, side: THREE.BackSide }));
   env.add(room);
   // tall strip boxes behind-left and behind-right: the bright edge lines in the footage
-  panel(1.2, 16, 0.2, -7.5, 1, -4.5, 9, 0xfff6ec);
-  panel(1.2, 16, 0.2, 7.5, 1, -4.5, 7, 0xf4f8ff);
+  panel(1.6, 18, 0.2, -6, 1, -6, 16, 0xfff6ec);
+  panel(1.0, 18, 0.2, 6.5, 1, -5.5, 7, 0xf4f8ff);
+  // hard key strip camera-left: the bright white edge line down the left side in the film
+  panel(0.9, 18, 0.2, -10, 1, 1.5, 22, 0xffffff);
   // big soft box overhead, slightly to the front
   panel(10, 0.2, 6, 0, 11, 2, 2.2, 0xffffff);
   // weak frontal fill so the black print and cap read
@@ -94,4 +96,17 @@ export function fitBackdrop(mesh, camera, distance) {
   const h = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * distance;
   mesh.scale.set(h * camera.aspect * 1.04, h * 1.04, 1);
   mesh.position.set(0, 0, -distance);
+}
+
+/** Two punctual lights for the crisp vertical edge highlights seen in the film
+ *  (the environment alone blurs them through the condensation). */
+export function addStudioLights(scene) {
+  const key = new THREE.DirectionalLight(0xffffff, 3.2);
+  key.position.set(-10, 3, -6);
+  const fill = new THREE.DirectionalLight(0xf2f6ff, 1.1);
+  fill.position.set(10, 2, -5);
+  const front = new THREE.DirectionalLight(0xfff4ea, 0.5);
+  front.position.set(-3, 6, 10);
+  scene.add(key, fill, front);
+  return { key, fill, front };
 }

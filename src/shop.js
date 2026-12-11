@@ -25,7 +25,7 @@ export function mountShop({ onAdded }) {
   const addBtn = document.getElementById('add-btn');
   document.getElementById('free-over').textContent = money(SHIPPING.freeOver);
 
-  const state = { packId: 'twelve', plan: 'once', every: 4, qty: 1 };
+  const state = { packId: 'case', plan: 'once', every: 4, qty: 1 };
 
   packsEl.innerHTML = PACKS.map((p) => `
     <label class="choice">
@@ -84,7 +84,7 @@ export function mountShop({ onAdded }) {
     addSum.textContent = `· ${money(unit * state.qty)}`;
     qtyEl.value = state.qty;
     thumbs.querySelectorAll('[data-thumb]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.thumb === state.packId)));
-    document.getElementById('buybar-price').textContent = `from ${money(PACKS[0].price)}`;
+    document.getElementById('buybar-price').textContent = `Cases from ${money(PACKS[0].price)}`;
     showImage();
   };
 
