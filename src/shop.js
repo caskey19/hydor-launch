@@ -51,7 +51,7 @@ export function mountShop({ onAdded }) {
 
   thumbs.innerHTML = PACKS.map((p) => `
     <li><button type="button" data-thumb="${p.id}" aria-label="Show ${p.label}" aria-pressed="${p.id === state.packId}">
-      <img alt="" src="media/studio-portrait.jpg">
+      <img alt="" src="media/studio-portrait.jpg?v=3">
     </button></li>`).join('');
 
   const countTag = document.getElementById('pack-count');

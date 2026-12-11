@@ -105,7 +105,7 @@ export function mountCart({ onCheckout }) {
     document.getElementById('ship-meter').style.transform = `scaleX(${Math.min(1, t.subtotal / SHIPPING.freeOver)})`;
 
     list.innerHTML = lines.map((l) => {
-      const src = packImages[l.packId] || 'media/studio-portrait.jpg';
+      const src = packImages[l.packId] || 'media/studio-portrait.jpg?v=3';
       const sub = l.plan === 'sub' ? `Subscription · every ${l.every} weeks` : 'One-time purchase';
       return `
       <li class="line-item${l.key === freshKey ? ' new' : ''}" data-key="${l.key}">

@@ -23,11 +23,33 @@ function prepVideo(v) {
   const src = portraitScreen ? v.dataset.portrait : v.dataset.landscape;
   if (src && !v.src.endsWith(src)) { v.src = src; v.load(); }
 }
+// iPhones in Low Power Mode refuse every video autoplay, muted or not. When that happens
+// (or nothing has started after a couple of seconds) swap in an animated WebP cut of the
+// same footage: images always animate, so the film still just plays.
+function animFallback(v) {
+  if (!v.dataset.anim || v.dataset.swapped) return;
+  v.dataset.swapped = '1';
+  const img = new Image();
+  img.className = v.className;
+  img.alt = '';
+  img.setAttribute('aria-hidden', 'true');
+  img.decoding = 'async';
+  img.onload = () => { v.replaceWith(img); pendingVideos.delete(v); };
+  img.src = v.dataset.anim;
+}
 function playVideo(v) {
   if (reduce) return Promise.resolve(false);
+  if (v.dataset.swapped) return Promise.resolve(true);
   prepVideo(v);
-  const p = v.play();
-  return (p ? p : Promise.resolve()).then(() => { pendingVideos.delete(v); return true; }).catch(() => { pendingVideos.add(v); return false; });
+  let p;
+  try { p = v.play(); } catch { p = Promise.reject(); }
+  clearTimeout(v._watch);
+  v._watch = setTimeout(() => { if (v.isConnected && v.dataset.wanted === '1' && (v.paused || v.currentTime === 0)) animFallback(v); }, 2500);
+  return (p ? p : Promise.resolve()).then(() => { pendingVideos.delete(v); return true; }).catch(() => {
+    pendingVideos.add(v);
+    animFallback(v);
+    return true;
+  });
 }
 const kick = () => pendingVideos.forEach((v) => { if (v.dataset.wanted === '1') playVideo(v); });
 ['touchend', 'click', 'keydown', 'scroll'].forEach((ev) => addEventListener(ev, kick, { passive: true }));
@@ -50,11 +72,12 @@ mountShop({ onAdded: (key) => cartUI.added(key) });
    The 3D bottle loads underneath while this plays, so there is no preloader.
    ------------------------------------------------------------------ */
 const welcome = $('#welcome');
-const wVideo = $('#welcome-video');
+let wVideo = $('#welcome-video');
+const wMedia = () => welcome.querySelector('.welcome__video');
 const wCopy = $('.welcome__copy');
 const wScroll = $('.welcome__scroll');
 let loaded = 0;
-if (!portraitScreen) wVideo.poster = 'media/studio.jpg';
+if (!portraitScreen) wVideo.poster = 'media/studio.jpg?v=3';
 if (reduce) { wVideo.removeAttribute('autoplay'); wVideo.pause(); }
 wVideo.dataset.wanted = '1';
 playVideo(wVideo);
@@ -71,8 +94,9 @@ function welcomeScroll() {
   wCopy.style.opacity = (1 - smooth(p / 0.55)).toFixed(3);
   wCopy.style.translate = `0 ${(-p * 60).toFixed(1)}px`;
   wScroll.style.opacity = (1 - smooth(p / 0.25)).toFixed(3);
-  wVideo.style.opacity = welcome.classList.contains('in') ? (1 - smooth((p - 0.35) / 0.6)).toFixed(3) : '';
-  wVideo.style.scale = (1 + p * 0.12).toFixed(4);
+  const m = wMedia();
+  m.style.opacity = welcome.classList.contains('in') ? (1 - smooth((p - 0.35) / 0.6)).toFixed(3) : '';
+  m.style.scale = (1 + p * 0.12).toFixed(4);
 }
 new IntersectionObserver(([e]) => {
   if (reduce) return;
@@ -223,7 +247,7 @@ function film() {
 new IntersectionObserver(([e]) => {
   filmIn = e.isIntersecting;
   video.dataset.wanted = filmIn ? '1' : '0';
-  if (filmIn && !reduce) { video.preload = 'auto'; playVideo(video).then((ok) => { if (!ok) playBtn.hidden = false; }); }
+  if (filmIn && !reduce) { video.preload = 'auto'; playVideo(video); }
   else if (!filmIn) video.pause();
 }, { threshold: 0.05 }).observe(filmEl);
 if (reduce) playBtn.hidden = false;

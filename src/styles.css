@@ -105,6 +105,7 @@ html.lock, html.lock body { overflow: hidden; }
 .welcome { position: relative; height: calc(var(--svh) * 1.7); background: #000; }
 .welcome__pin { position: sticky; top: 0; height: var(--svh); overflow: hidden; }
 .welcome__video {
+  display: block;
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
   opacity: 0; transform: scale(1.08);
   transition: opacity 2.2s var(--ease), transform 3.2s var(--ease);
@@ -287,7 +288,7 @@ html.lock, html.lock body { overflow: hidden; }
   content: ''; position: absolute; inset: 0; pointer-events: none;
   box-shadow: inset 0 0 0 0 transparent;
 }
-.film__drop video { width: 100%; height: 100%; object-fit: cover; }
+.film__drop video, .film__drop img { width: 100%; height: 100%; object-fit: cover; }
 .film__glow {
   position: absolute; left: 50%; top: 54%; width: calc(36vmin + var(--r) * 300vmax); aspect-ratio: 100 / 124;
   transform: translate(-50%, -54%); pointer-events: none;
