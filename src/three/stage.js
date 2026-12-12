@@ -47,7 +47,8 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
   const gl = renderer.getContext();
   if (!gl) return null;
 
-  const maxDpr = coarse ? 2 : 2;
+  // desktop screens are big: 1.5 is sharp on retina and keeps the transmission pass cheap
+  const maxDpr = coarse ? 2 : 1.5;
   let dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
   renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -70,7 +71,7 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
 
   // a phone GPU gets 1024² condensation and slightly fewer segments
   const quality = coarse ? 'mid' : 'high';
-  const bottle = await createBottle({ quality });
+  const bottle = await createBottle({ quality, condensation: false });
   onProgress(0.85);
   scene.add(bottle.object);
 

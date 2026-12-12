@@ -331,16 +331,33 @@ html.lock, html.lock body { overflow: hidden; }
 .shop__media { min-width: 0; }
 .shop__frame {
   position: relative; border-radius: 22px; overflow: hidden; aspect-ratio: 1 / 1;
-  background: radial-gradient(70% 60% at 50% 62%, #34302d 0%, #0a0a0a 72%);
+  background: radial-gradient(42% 60% at 24% 54%, #2b2725 0%, #0a0a0a 75%);
 }
-.shop__frame img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.35s var(--ease), transform 0.6s var(--ease); }
-.shop__frame img.swap { opacity: 0; transform: scale(0.985); }
+.pack { display: grid; grid-template-columns: 44% 1fr; align-items: center; }
+.pack__bottle {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%;
+  -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 58%, transparent 100%);
+  mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 58%, transparent 100%);
+  transition: opacity 0.35s var(--ease), transform 0.6s var(--ease); }
+.pack__bottle.swap { opacity: 0; transform: scale(0.985); }
+.pack__card { padding: 0 8% 0 4%; display: grid; align-content: center; gap: 2px; }
+.pack__n { font-size: clamp(64px, 19vw, 132px); font-weight: 300; line-height: 0.9; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.pack__l { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--mute); margin: 8px 0 18px; }
+.pack__grid { display: grid; grid-template-columns: repeat(var(--cols, 6), 1fr); gap: clamp(4px, 1vw, 8px); max-width: 260px; }
+.pack__grid i { display: block; aspect-ratio: 100 / 124; opacity: 0; transform: translateY(6px) scale(0.8); }
+.pack__grid.in i { animation: drop-in 0.5s var(--ease) forwards; animation-delay: calc(var(--i) * 12ms); }
+.pack__grid svg { width: 100%; height: 100%; overflow: visible; }
+.pack__grid path { fill: none; stroke: var(--blue); stroke-width: 7; stroke-linejoin: miter; }
+@keyframes drop-in { to { opacity: 1; transform: none; } }
 .shop__note { position: absolute; left: 14px; bottom: 12px; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
-.shop__count { position: absolute; right: 16px; top: 12px; font-size: clamp(36px, 9vw, 64px); font-weight: 300; letter-spacing: -0.02em; color: rgba(255,255,255,.92); font-variant-numeric: tabular-nums; }
 .shop__thumbs { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.shop__thumbs button { width: 100%; aspect-ratio: 1; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #0d0d0d; transition: border-color .2s; }
-.shop__thumbs button[aria-pressed='true'] { border-color: var(--blue); }
-.shop__thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.shop__thumbs button {
+  width: 100%; padding: 12px 0 10px; display: grid; justify-items: center; gap: 2px;
+  border: 1px solid var(--line); border-radius: 12px; background: #0d0d0d; transition: border-color .2s, background-color .2s;
+}
+.shop__thumbs button[aria-pressed='true'] { border-color: var(--blue); background: rgba(0,174,239,.08); }
+.thumb__n { font-size: 22px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.thumb__l { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mute); }
 
 .shop__panel { min-width: 0; }
 .shop__title { margin: 0; font-weight: 400; display: flex; flex-direction: column; gap: 10px; }
@@ -458,7 +475,9 @@ html.lock, html.lock body { overflow: hidden; }
 .line-item.out { animation: line-out 0.32s var(--ease) forwards; }
 @keyframes line-out { to { opacity: 0; transform: translateX(24px); } }
 .line-item__img { width: 76px; height: 76px; border-radius: 12px; overflow: hidden; background: radial-gradient(70% 60% at 50% 60%, #34302d 0%, #0a0a0a 72%); }
+.line-item__img { position: relative; }
 .line-item__img img { width: 100%; height: 100%; object-fit: cover; }
+.line-item__img span { position: absolute; right: 6px; bottom: 4px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .line-item__t { margin: 0; font-size: 15px; font-weight: 500; }
 .line-item__s { margin: 2px 0 10px; font-size: 13px; color: var(--mute); }
 .line-item__r { text-align: right; display: grid; gap: 8px; justify-items: end; }

@@ -35,7 +35,7 @@
     <!-- ============ welcome: the hydorwater.com opening, on the brand's studio film ============ -->
     <section class="welcome" id="welcome" aria-label="Welcome to the world of Hydor">
       <div class="welcome__pin">
-        <video class="welcome__video" id="welcome-video" muted playsinline webkit-playsinline loop autoplay preload="auto" disablepictureinpicture disableremoteplayback poster="media/studio-portrait.jpg?v=3" data-portrait="media/studio-portrait.mp4?v=3" data-landscape="media/studio-1280.mp4?v=3" data-anim="media/studio-portrait.webp?v=3" aria-hidden="true"></video>
+        <video class="welcome__video" id="welcome-video" muted playsinline webkit-playsinline loop autoplay preload="auto" disablepictureinpicture disableremoteplayback poster="media/studio-portrait.jpg?v=3" data-portrait="media/studio-portrait.mp4?v=4" data-landscape="media/studio-1080.mp4?v=4" data-anim="media/studio-portrait.webp?v=3" aria-hidden="true"></video>
         <div class="welcome__shade" aria-hidden="true"></div>
         <div class="welcome__copy">
           <p class="welcome__eyebrow">Welcome to the World of</p>
@@ -52,7 +52,7 @@
 
         <!-- shown when WebGL is unavailable: the brand's own studio footage -->
         <div class="fallback" id="fallback" hidden>
-          <video muted playsinline webkit-playsinline loop preload="none" poster="media/studio-portrait.jpg?v=3" data-portrait="media/studio-portrait.mp4?v=3" data-landscape="media/studio-1280.mp4?v=3" aria-hidden="true"></video>
+          <video muted playsinline webkit-playsinline loop preload="none" poster="media/studio-portrait.jpg?v=3" data-portrait="media/studio-portrait.mp4?v=4" data-landscape="media/studio-1080.mp4?v=4" aria-hidden="true"></video>
         </div>
 
         <div class="copy">
@@ -110,7 +110,7 @@
     <section class="film" id="story" aria-label="Hydor in the field">
       <div class="film__pin">
         <div class="film__drop" id="film-drop">
-          <video id="film-video" muted playsinline webkit-playsinline loop preload="metadata" data-portrait="media/lifestyle-portrait.mp4?v=3" data-landscape="media/lifestyle-1280.mp4?v=3" data-anim="media/lifestyle-portrait.webp?v=3" poster="media/lifestyle-poster.jpg?v=3" aria-label="Hydor lifestyle film: hiking at sunset and a morning on the golf course"></video>
+          <video id="film-video" muted playsinline webkit-playsinline loop preload="metadata" data-portrait="media/lifestyle-portrait.mp4?v=4" data-landscape="media/lifestyle-1080.mp4?v=4" data-anim="media/lifestyle-portrait.webp?v=3" poster="media/lifestyle-poster.jpg?v=3" aria-label="Hydor lifestyle film: hiking at sunset and a morning on the golf course"></video>
         </div>
         <svg class="film__glow" viewBox="0 0 100 124" aria-hidden="true"><defs><filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter></defs><path d="M50 2 L85.78 42 A48 48 0 1 1 14.22 42 Z" fill="none" stroke="#00AEEF" stroke-width="2.4" filter="url(#glow)"/><path d="M50 2 L85.78 42 A48 48 0 1 1 14.22 42 Z" fill="none" stroke="#5fd3ff" stroke-width=".6"/></svg>
         <div class="film__copy">
@@ -130,10 +130,14 @@
     <!-- ============ shop ============ -->
     <section class="shop" id="shop" aria-labelledby="shop-title">
       <div class="shop__media">
-        <div class="shop__frame" id="pack-frame">
-          <img id="pack-img" alt="Hydor bottle" src="media/studio-portrait.jpg?v=3" width="720" height="960">
-          <span class="shop__count" id="pack-count" aria-hidden="true"></span>
-          <span class="shop__note">3D render · pack shown as bottle count</span>
+        <div class="shop__frame pack" id="pack-frame">
+          <img id="pack-img" class="pack__bottle" alt="Hydor bottle" src="media/studio-portrait.jpg?v=3" width="720" height="960">
+          <div class="pack__card" aria-live="polite">
+            <span class="pack__n" id="pack-n"></span>
+            <span class="pack__l" id="pack-l"></span>
+            <div class="pack__grid" id="pack-grid" aria-hidden="true"></div>
+          </div>
+          <span class="shop__note">Bottle shown as a 3D render</span>
         </div>
         <ol class="shop__thumbs" id="pack-thumbs" aria-label="Pack previews"></ol>
       </div>

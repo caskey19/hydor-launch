@@ -10,10 +10,10 @@ import { makeStudioEnvironment, makeBackdrop, fitBackdrop, addStudioLights } fro
 // Bottles stand in a shallow arc with no bottle hidden behind another: a clear bottle
 // cannot refract another transmissive bottle in real-time WebGL, so overlap looks wrong.
 // The pack count itself is shown as a label on the image.
+// One clean bottle portrait; pack sizes are shown as a typographic card in the page,
+// since Hydor has no official case packaging to depict.
 const LAYOUTS = {
-  twelve: { n: 3, elev: 0.1 },
-  case: { n: 4, elev: 0.12 },
-  double: { n: 5, elev: 0.14 },
+  hero: { n: 1, elev: 0.05 },
 };
 
 function setDecalsForCamera(root, camera) {
@@ -34,7 +34,7 @@ function setDecalsForCamera(root, camera) {
 
 export async function renderPackShots({ size = 720, ids = Object.keys(LAYOUTS) } = {}) {
   // a fresh, untouched model (the live one is mid-animation and its decal state is per-frame)
-  const sourceBottle = await createBottle({ quality: 'mid' });
+  const sourceBottle = await createBottle({ quality: 'mid', condensation: false });
   const canvas = document.createElement('canvas');
   let renderer;
   try {
@@ -68,14 +68,14 @@ export async function renderPackShots({ size = 720, ids = Object.keys(LAYOUTS) }
       const o = i - (L.n - 1) / 2;
       // gentle arc: centre bottle forward, outer ones back and turned in
       b.position.set(o * gap, 0, -Math.abs(o) * 0.9);
-      b.rotation.y = -0.22 + o * 0.09;
+      b.rotation.y = -0.28 + o * 0.09;
       group.add(b);
     }
     scene.add(group);
 
     // frame the pack
     const w = L.n * gap, h = DIM.height;
-    const radius = Math.max(w * 0.95, h * 1.12) * 0.55;
+    const radius = Math.max(w * 0.95, h * 1.12) * 0.6;
     const dist = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     camera.position.set(Math.sin(-0.12) * dist, Math.sin(L.elev) * dist, Math.cos(L.elev) * dist);
     camera.lookAt(0, -0.15, -0.6);

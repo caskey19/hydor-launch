@@ -170,19 +170,21 @@ function threadsGeometry() {
  * Build materials + meshes. Returns { group, update(camera) }.
  * quality: 'high' | 'mid' | 'low'
  */
-export async function createBottle({ quality = 'high', envIntensity = 1 } = {}) {
+export async function createBottle({ quality = 'high', envIntensity = 1, condensation = true } = {}) {
   const seg = quality === 'low' ? 96 : quality === 'mid' ? 144 : 192;
   const texSize = quality === 'high' ? 2048 : 1024;
 
-  const cond = makeCondensation(texSize, 11);
-  cond.normal.repeat.set(2, 2);
-  cond.rough.repeat.set(2, 2);
+  // Condensation beads look great in a still, but while the bottle turns they shimmer and
+  // cost a lot of GPU (normal + roughness maps through the transmission pass). The live
+  // stage uses a clean, dry bottle; stills can still opt in.
+  const cond = condensation ? makeCondensation(texSize, 11) : { normal: null, rough: null };
+  if (condensation) { cond.normal.repeat.set(2, 2); cond.rough.repeat.set(2, 2); }
 
   /* ---- materials ---- */
   const water = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     metalness: 0,
-    roughness: 0.12,
+    roughness: condensation ? 0.12 : 0.025,
     roughnessMap: cond.rough,
     normalMap: cond.normal,
     normalScale: new THREE.Vector2(0.55, 0.55), // refraction wobble through the beads
@@ -190,9 +192,9 @@ export async function createBottle({ quality = 'high', envIntensity = 1 } = {}) 
     thickness: 1.7,
     ior: 1.34,
     // a little density so the core reads as deep, cold water rather than grey glass
-    attenuationColor: new THREE.Color('#b9c8cf'),
-    attenuationDistance: 4.5,
-    dispersion: quality === 'low' ? 0 : 0.6,
+    attenuationColor: new THREE.Color(condensation ? '#b9c8cf' : '#cfdadf'),
+    attenuationDistance: condensation ? 4.5 : 6.5,
+    dispersion: condensation && quality !== 'low' ? 0.6 : 0, // 3× transmission samples: stills only
     specularIntensity: 1,
     clearcoat: 1,
     clearcoatRoughness: 0.04,

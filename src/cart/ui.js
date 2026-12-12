@@ -105,11 +105,11 @@ export function mountCart({ onCheckout }) {
     document.getElementById('ship-meter').style.transform = `scaleX(${Math.min(1, t.subtotal / SHIPPING.freeOver)})`;
 
     list.innerHTML = lines.map((l) => {
-      const src = packImages[l.packId] || 'media/studio-portrait.jpg?v=3';
+      const src = packImages.hero || 'media/studio-portrait.jpg?v=3';
       const sub = l.plan === 'sub' ? `Subscription · every ${l.every} weeks` : 'One-time purchase';
       return `
       <li class="line-item${l.key === freshKey ? ' new' : ''}" data-key="${l.key}">
-        <div class="line-item__img"><img src="${src}" alt="" data-pack="${l.packId}"></div>
+        <div class="line-item__img"><img src="${src}" alt="" data-pack><span>×${l.pack.count}</span></div>
         <div>
           <p class="line-item__t">Hydor · ${l.pack.label}</p>
           <p class="line-item__s">${sub}</p>
@@ -132,7 +132,7 @@ export function mountCart({ onCheckout }) {
     document.getElementById('sum-save').textContent = `−${money(t.savings)}`;
   };
 
-  onPackImages(() => list.querySelectorAll('img[data-pack]').forEach((i) => { const s = packImages[i.dataset.pack]; if (s) i.src = s; }));
+  onPackImages(() => list.querySelectorAll('img[data-pack]').forEach((i) => { if (packImages.hero) i.src = packImages.hero; }));
   cart.on(render);
   render();
   document.getElementById('checkout-btn').addEventListener('click', () => { close(); onCheckout(); });

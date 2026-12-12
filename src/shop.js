@@ -51,31 +51,41 @@ export function mountShop({ onAdded }) {
 
   thumbs.innerHTML = PACKS.map((p) => `
     <li><button type="button" data-thumb="${p.id}" aria-label="Show ${p.label}" aria-pressed="${p.id === state.packId}">
-      <img alt="" src="media/studio-portrait.jpg?v=3">
+      <span class="thumb__n">${p.count}</span><span class="thumb__l">${p.count >= 48 ? '2 cases' : p.count >= 24 ? '1 case' : 'pack'}</span>
     </button></li>`).join('');
 
-  const countTag = document.getElementById('pack-count');
+  // droplet grid: one mark per bottle, laid out like bottles in a case
+  const gridEl = document.getElementById('pack-grid');
+  const nEl = document.getElementById('pack-n');
+  const lEl = document.getElementById('pack-l');
+  const DROP = '<svg viewBox="0 -22 100 124"><path d="M50 -11.5 L82.25 28.38 A41.5 41.5 0 1 1 17.75 28.38 Z"/></svg>';
+  const COLS = { 12: 4, 24: 6, 48: 8 };
+  let shownCount = 0;
+  const drawPack = (pack) => {
+    if (pack.count === shownCount) return;
+    shownCount = pack.count;
+    nEl.textContent = pack.count;
+    lEl.textContent = pack.count >= 48 ? 'bottles · two cases' : pack.count >= 24 ? 'bottles · one case' : 'bottles · one pack';
+    gridEl.style.setProperty('--cols', COLS[pack.count] || Math.ceil(Math.sqrt(pack.count * 1.5)));
+    gridEl.innerHTML = Array.from({ length: pack.count }, (_, i) => `<i style="--i:${i}">${DROP}</i>`).join('');
+    gridEl.classList.remove('in'); void gridEl.offsetWidth; gridEl.classList.add('in');
+  };
+
   const showImage = () => {
-    const src = packImages[state.packId];
+    const src = packImages.hero;
     if (!src || img.getAttribute('src') === src) return;
     img.classList.add('swap');
     const next = new Image();
-    next.onload = () => { img.src = src; img.alt = `Hydor, ${packById(state.packId).label}`; requestAnimationFrame(() => img.classList.remove('swap')); };
+    next.onload = () => { img.src = src; img.alt = 'Hydor bottle'; requestAnimationFrame(() => img.classList.remove('swap')); };
     next.src = src;
   };
-  onPackImages(() => {
-    thumbs.querySelectorAll('[data-thumb]').forEach((b) => {
-      const s = packImages[b.dataset.thumb];
-      if (s) b.querySelector('img').src = s;
-    });
-    showImage();
-  });
+  onPackImages(showImage);
 
   const render = () => {
     const pack = packById(state.packId);
     const unit = unitPrice(state.packId, state.plan);
     priceNow.textContent = money(unit);
-    countTag.textContent = pack.count > 1 ? `×${pack.count}` : '';
+    drawPack(pack);
     priceWas.hidden = unit === pack.price;
     priceWas.textContent = money(pack.price);
     pricePer.textContent = pack.count > 1 ? `${money(unit / pack.count)} per bottle` : '';
