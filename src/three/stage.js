@@ -10,6 +10,7 @@ import { makeStudioEnvironment, makeBackdrop, fitBackdrop, addStudioLights } fro
    ------------------------------------------------------------------ */
 
 const PI = Math.PI;
+const TAU_SLOSH = 2 * Math.PI * 1.05; // slosh natural frequency (rad/s)
 
 // x, y: bottle centre in normalised viewport units (-1..1)
 // size: bottle height as a fraction of viewport height (or width when lying down, see 'fitW')
@@ -55,6 +56,8 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
   renderer.toneMappingExposure = 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.setClearColor(0x000000, 1);
+  // the scene behind the water is soft anyway: a lighter transmission pass on phones
+  if (coarse) renderer.transmissionResolutionScale = 0.75;
 
   const scene = new THREE.Scene();
   onProgress(0.15);
@@ -146,6 +149,45 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
   const delta = () => { const n = performance.now(); const d = (n - lastT) / 1000; lastT = n; return d; };
   let time = 0, frames = 0, slowAcc = 0, lastAdapt = 0;
 
+  /* ---------- water: a tiny spring model, a handful of numbers per frame ----------
+     The surface tilts against the bottle's acceleration and rocks back (≈1 Hz, lightly
+     damped, like a real slosh); the water's spin trails the bottle's and catches up;
+     their motion is the "energy" that speeds up and brightens the light in the water. */
+  const sl = { init: false, px: 0, py: 0, rz: 0, rx: 0, vx: 0, vy: 0, vrz: 0, vrx: 0,
+    tx: 0, tz: 0, vtx: 0, vtz: 0, wa: 0, vwa: 0, e: 0, t: 0 };
+  const W0 = TAU_SLOSH, ZETA = 0.12;
+  function water(dt, px, py, rz, rx, spin, upY) {
+    if (!sl.init || dt <= 0) { Object.assign(sl, { init: true, px, py, rz, rx, wa: spin }); return; }
+    // smoothed velocities, then accelerations (per viewport height / radians)
+    const k = 1 - Math.exp(-18 * dt);
+    const nvx = lerp(sl.vx, (px - sl.px) / dt, k), nvy = lerp(sl.vy, (py - sl.py) / dt, k);
+    const nvrz = lerp(sl.vrz, (rz - sl.rz) / dt, k), nvrx = lerp(sl.vrx, (rx - sl.rx) / dt, k);
+    const ax = clamp((nvx - sl.vx) / dt, -12, 12), ay = clamp((nvy - sl.vy) / dt, -12, 12);
+    const arz = clamp((nvrz - sl.vrz) / dt, -40, 40), arx = clamp((nvrx - sl.vrx) / dt, -40, 40);
+    Object.assign(sl, { px, py, rz, rx, vx: nvx, vy: nvy, vrz: nvrz, vrx: nvrx });
+    // slosh (screen-space x = sideways, z = towards the camera)
+    const fx = -0.6 * ax - 0.12 * arz, fz = -0.25 * ay - 0.12 * arx;
+    sl.vtx += (-W0 * W0 * sl.tx - 2 * ZETA * W0 * sl.vtx + fx) * dt;
+    sl.vtz += (-W0 * W0 * sl.tz - 2 * ZETA * W0 * sl.vtz + fz) * dt;
+    sl.tx = clamp(sl.tx + sl.vtx * dt, -0.075, 0.075);
+    sl.tz = clamp(sl.tz + sl.vtz * dt, -0.075, 0.075);
+    // swirl: the water's own angle chases the bottle's spin
+    sl.vwa += (9 * (spin - sl.wa) - 2.2 * sl.vwa) * dt;
+    sl.wa += sl.vwa * dt;
+    const lag = clamp(spin - sl.wa, -1.4, 1.4);
+    if (lag !== spin - sl.wa) sl.wa = spin - lag;
+    const target = clamp(Math.hypot(sl.vtx, sl.vtz) * 3.5 + Math.abs(spin - sl.wa) * 0.9);
+    sl.e = damp(sl.e, target, target > sl.e ? 8 : 1.6, dt);
+    sl.t += dt * (0.5 + 1.4 * sl.e);
+    // the tilt is felt in screen axes; the shader wants it in the bottle's own (spinning) axes
+    const c = Math.cos(spin), s = Math.sin(spin);
+    bottle.setWater({
+      t: sl.t, lag, energy: sl.e,
+      tiltX: sl.tx * c - sl.tz * s, tiltZ: sl.tx * s + sl.tz * c,
+      up: clamp((upY - 0.86) / 0.1),
+    });
+  }
+
   function frame() {
     const dt = Math.min(delta(), 1 / 20);
     time += dt;
@@ -177,6 +219,8 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
     holder.scale.setScalar(st.scale * (0.94 + 0.06 * ie));
     bottle.object.rotation.y = st.ry + drag.off + sway - (1 - ie) * 0.9;
     bottle.setCap(st.cap, st.spin);
+    water(reduceMotion ? 0 : dt, holder.position.x / vh, holder.position.y / vh, holder.rotation.z, holder.rotation.x,
+      bottle.object.rotation.y, Math.cos(holder.rotation.z) * Math.cos(holder.rotation.x));
 
     // backdrop light follows the bottle; cyan for "Boost", sunset for "Live"
     const u = backdrop.uniforms;
@@ -187,6 +231,17 @@ export async function createStage({ canvas, reduceMotion = false, coarse = false
       lerp(0.56, 0.78, st.warm), lerp(0.533, 0.47, st.warm), lerp(0.514, 0.3, st.warm),
     );
     u.uTime.value = time;
+    // the bottle's water lens throws caustics on the set, a little right and below (front key is up-left)
+    const sc = holder.scale.x, hl = (sc * DIM.height * 0.5) / vh, hw = sc / vh;
+    const ca = Math.cos(st.rz), sa = Math.sin(st.rz);
+    u.uCaus.value.set(
+      0.5 + holder.position.x / vw + (hw * 0.55 * ca + hl * 0.08 * sa) / camera.aspect,
+      0.5 + holder.position.y / vh + hw * 0.55 * sa - hl * 0.08 * ca,
+      hl * 0.95, hw * 1.25,
+    );
+    u.uCausRot.value = st.rz;
+    u.uCausAmt.value = 0.11 * st.gi * ie;
+    u.uCausT.value = sl.t * 0.8;
 
     bottle.update(camera);
     renderer.render(scene, camera);

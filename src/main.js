@@ -23,28 +23,43 @@ function prepVideo(v) {
   const src = portraitScreen ? v.dataset.portrait : v.dataset.landscape;
   if (src && !v.src.endsWith(src)) { v.src = src; v.load(); }
 }
+// The film only shows once frames are really moving ("live"); until then the poster still
+// underneath is what you see, never an empty or frozen box.
+function watchLive(v) {
+  if (v._watching) return;
+  v._watching = true;
+  const on = () => { if (v.currentTime > 0 && !v.paused && v.readyState >= 3) v.classList.add('live'); };
+  ['playing', 'timeupdate'].forEach((ev) => v.addEventListener(ev, on));
+}
 // iPhones in Low Power Mode refuse every video autoplay, muted or not. When that happens
-// (or nothing has started after a couple of seconds) swap in an animated WebP cut of the
-// same footage: images always animate, so the film still just plays.
+// (or nothing is moving after a few seconds) swap in an animated WebP cut of the same
+// footage: images always animate, so the film still just plays.
 function animFallback(v) {
-  if (!v.dataset.anim || v.dataset.swapped) return;
+  if (!v.dataset.anim || v.dataset.swapped || v.classList.contains('live')) return;
   v.dataset.swapped = '1';
   const img = new Image();
   img.className = v.className;
   img.alt = '';
   img.setAttribute('aria-hidden', 'true');
   img.decoding = 'async';
-  img.onload = () => { v.replaceWith(img); pendingVideos.delete(v); };
+  img.onload = () => {
+    // the video won the race after all: keep it
+    if (v.classList.contains('live') && !v.paused) return;
+    img.classList.add('live');
+    v.replaceWith(img);
+    v.pause();
+    pendingVideos.delete(v);
+  };
   img.src = v.dataset.anim;
 }
 function playVideo(v) {
-  if (reduce) return Promise.resolve(false);
-  if (v.dataset.swapped) return Promise.resolve(true);
+  if (v.dataset.swapped && !v.isConnected) return Promise.resolve(true);
   prepVideo(v);
+  watchLive(v);
   let p;
   try { p = v.play(); } catch { p = Promise.reject(); }
   clearTimeout(v._watch);
-  v._watch = setTimeout(() => { if (v.isConnected && v.dataset.wanted === '1' && (v.paused || v.currentTime === 0)) animFallback(v); }, 2500);
+  v._watch = setTimeout(() => { if (v.isConnected && v.dataset.wanted === '1' && !v.classList.contains('live')) animFallback(v); }, 4000);
   return (p ? p : Promise.resolve()).then(() => { pendingVideos.delete(v); return true; }).catch(() => {
     pendingVideos.add(v);
     animFallback(v);
@@ -73,12 +88,12 @@ mountShop({ onAdded: (key) => cartUI.added(key) });
    ------------------------------------------------------------------ */
 const welcome = $('#welcome');
 let wVideo = $('#welcome-video');
-const wMedia = () => welcome.querySelector('.welcome__video');
+const wMedia = () => welcome.querySelector('.welcome__media');
 const wCopy = $('.welcome__copy');
 const wScroll = $('.welcome__scroll');
 let loaded = 0;
-if (!portraitScreen) wVideo.poster = 'media/studio.jpg?v=3';
-if (reduce) { wVideo.removeAttribute('autoplay'); wVideo.pause(); }
+if (!portraitScreen) $('#welcome-poster').src = 'media/studio.jpg?v=3';
+// the opening film is a slow, silent studio shot, so it plays even with Reduce Motion on
 wVideo.dataset.wanted = '1';
 playVideo(wVideo);
 const startWelcome = () => requestAnimationFrame(() => welcome.classList.add('in'));
@@ -99,7 +114,6 @@ function welcomeScroll() {
   m.style.scale = (1 + p * 0.12).toFixed(4);
 }
 new IntersectionObserver(([e]) => {
-  if (reduce) return;
   wVideo.dataset.wanted = e.isIntersecting ? '1' : '0';
   if (e.isIntersecting) playVideo(wVideo); else wVideo.pause();
 }).observe(welcome);
@@ -192,14 +206,20 @@ function useFallback() {
   const v = fb.querySelector('video');
   v.preload = 'auto';
   v.dataset.wanted = '1';
-  playVideo(v);
+  if (!reduce) playVideo(v);
   stage.classList.add('ready');
 }
 
 if (!webglOK() || new URLSearchParams(location.search).has('nogl')) {
   useFallback();
 } else {
-  import('./three/stage.js').then(async ({ createStage }) => {
+  // let the opening film take the connection first: start the 3D download once the film is
+  // moving, on the first scroll, or after 2.5s, whichever comes first
+  new Promise((go) => {
+    setTimeout(go, 2500);
+    addEventListener('scroll', go, { once: true, passive: true });
+    wVideo.addEventListener('playing', () => setTimeout(go, 300), { once: true });
+  }).then(() => import('./three/stage.js')).then(async ({ createStage }) => {
     stageApi = await createStage({ canvas, reduceMotion: reduce, coarse, onProgress: (p) => { loaded = Math.max(loaded, p); } });
     if (!stageApi) return useFallback();
     stageApi.lost = useFallback;
@@ -271,3 +291,22 @@ new IntersectionObserver(([e], obs) => {
 paint();
 film();
 welcomeScroll();
+
+/* ?debug shows what the opening film is doing, so a phone screenshot tells the whole story */
+if (new URLSearchParams(location.search).has('debug')) {
+  const box = document.createElement('pre');
+  box.style.cssText = 'position:fixed;z-index:99;left:6px;bottom:6px;margin:0;padding:6px 8px;font:11px/1.35 ui-monospace,monospace;color:#9fe;background:rgba(0,0,0,.75);border-radius:6px;pointer-events:none;white-space:pre-wrap;max-width:94vw';
+  document.body.append(box);
+  const t0 = performance.now();
+  setInterval(() => {
+    const m = welcome.querySelector('.welcome__video');
+    const v = m?.tagName === 'VIDEO' ? m : null;
+    const b = v && v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) : '-';
+    box.textContent = [
+      `t ${((performance.now() - t0) / 1000).toFixed(1)}s  ${portraitScreen ? 'portrait' : 'landscape'}  reduce ${reduce}`,
+      v ? `video ${v.currentSrc.split('/').pop()}` : `image fallback ${m?.src.split('/').pop()}`,
+      v ? `state ${v.readyState} net ${v.networkState} paused ${v.paused} time ${v.currentTime.toFixed(1)} buf ${b}s live ${v.classList.contains('live')}${v.error ? ' err ' + v.error.code : ''}` : '',
+      `in ${welcome.classList.contains('in')}  ${innerWidth}x${innerHeight} dpr ${devicePixelRatio}`,
+    ].join('\n');
+  }, 400);
+}

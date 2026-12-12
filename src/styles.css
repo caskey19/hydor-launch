@@ -104,21 +104,29 @@ html.lock, html.lock body { overflow: hidden; }
 /* ---------- welcome (hydorwater.com opening) ---------- */
 .welcome { position: relative; height: calc(var(--svh) * 1.7); background: #000; }
 .welcome__pin { position: sticky; top: 0; height: var(--svh); overflow: hidden; }
-.welcome__video {
-  display: block;
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%;
+/* The poster still is a plain image that is always there; the film fades in over it only
+   once frames are actually moving, so a slow connection never shows a blank or frozen box. */
+.welcome__media {
+  position: absolute; inset: 0;
   opacity: 0; transform: scale(1.08);
   transition: opacity 2.2s var(--ease), transform 3.2s var(--ease);
 }
-.welcome.in .welcome__video { opacity: 1; transform: scale(1); }
+.welcome.in .welcome__media { opacity: 1; transform: scale(1); }
+.welcome__poster, .welcome__video {
+  display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 50% 40%;
+}
+.welcome__video { opacity: 0; transition: opacity 0.9s var(--ease); }
+.welcome__video.live { opacity: 1; }
+.welcome__fade { display: none; }
 @media (max-aspect-ratio: 1/1) {
-  /* phones: show the whole bottle top instead of cropping into it; the set is black so the
-     letterbox disappears, and the lower edge fades into the copy */
-  .welcome__video {
-    inset: auto; top: calc(var(--sat) + var(--bar-h) - 10px); left: 0; width: 100%; height: auto; aspect-ratio: 4 / 5;
-    object-fit: cover;
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 62%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 8%, #000 62%, transparent 100%);
+  /* phones: show the whole bottle top instead of cropping into it. The set is black, so the
+     top and bottom fade with black gradients (no CSS mask on the video: iOS can drop frames
+     of masked video layers). */
+  .welcome__media { inset: auto; top: calc(var(--sat) + var(--bar-h) - 10px); left: 0; width: 100%; aspect-ratio: 4 / 5; }
+  .welcome__fade {
+    display: block; position: absolute; inset: -1px;
+    background: linear-gradient(180deg, #000 0%, rgba(0,0,0,0) 8%, rgba(0,0,0,0) 62%, #000 100%);
   }
 }
 .welcome__shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 45%, rgba(0,0,0,.82) 78%, #000 100%); }
@@ -146,7 +154,7 @@ html.lock, html.lock body { overflow: hidden; }
 .welcome__scroll i { position: relative; width: 1px; height: 38px; background: var(--line); overflow: hidden; }
 .welcome__scroll i::after { content: ''; position: absolute; left: 0; top: 0; width: 1px; height: 14px; background: #fff; animation: cue 2s var(--ease-in-out) infinite; }
 @media (min-aspect-ratio: 1/1) {
-  .welcome__video { object-position: 70% 50%; }
+  .welcome__poster, .welcome__video { object-position: 70% 50%; }
   .welcome__shade { background: linear-gradient(90deg, rgba(0,0,0,.75) 0%, rgba(0,0,0,.2) 45%, rgba(0,0,0,0) 60%), linear-gradient(180deg, rgba(0,0,0,0) 70%, #000 100%); }
   .welcome__copy { top: 50%; bottom: auto; transform: translateY(-50%); left: max(var(--gut), 6vw); right: auto; }
   .wm--hero { font-size: clamp(80px, 11vw, 190px); }
@@ -569,5 +577,5 @@ html.lock, html.lock body { overflow: hidden; }
   .scroll-cue { display: none; }
   .still img { transform: none; }
   .done-drop path, .wm--hero svg path { stroke-dashoffset: 0; }
-  .welcome__video { transform: none; }
+  .welcome__media { transform: none; }
 }

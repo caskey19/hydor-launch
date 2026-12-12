@@ -27,6 +27,25 @@ export const DIM = {
 
 const TAU = Math.PI * 2;
 
+/* Domain-warped interference pattern: thin bright folds like sunlight through rippled water.
+   Sixteen sin() calls, so it is cheap enough for the water and the backdrop on phones. */
+export const CAUSTIC_GLSL = /* glsl */`
+float hydorCausticLayer(vec2 p, float t, float o) {
+  vec2 q = p + vec2(
+    0.45 * sin(p.y * 1.7 + t * 0.8 + o) + 0.2 * sin(p.y * 3.1 - t * 1.1 + o * 2.0),
+    0.45 * sin(p.x * 1.5 - t * 0.7 + o * 1.3) + 0.2 * sin(p.x * 2.9 + t * 0.9 + o * 3.0));
+  float c = 1.0 - abs(sin(q.x * 2.2)) * abs(sin(q.y * 2.2));
+  c *= c; float c4 = c * c; float c8 = c4 * c4;
+  return c8 * c;                       // ^10: thin bright folds
+}
+// two drifting layers; where their folds cross they focus into bright knots, as real caustics do
+float hydorCaustic(vec2 p, float t) {
+  float a = hydorCausticLayer(p, t, 0.0);
+  float b = hydorCausticLayer(p * 1.37 + vec2(1.3, -0.7), t * 1.2, 2.0);
+  return min(a * 0.55 + b * 0.45 + a * b * 1.5, 1.5);
+}
+`;
+
 // Decal material pairs, keyed by geometry (shared by clones). Not kept in userData,
 // because Object3D.clone() deep-copies userData through JSON.
 const DECAL_MATS = new WeakMap();
@@ -203,6 +222,52 @@ export async function createBottle({ quality = 'high', envIntensity = 1, condens
     envMapIntensity: envIntensity,
   });
 
+  // Living water, all in the shader (no extra geometry): light ripples moving through the
+  // water (caustics, seen with depth parallax), a bright meniscus line at the water surface,
+  // and both driven by the slosh/swirl spring simulation in stage.js.
+  const waterU = {
+    uWT: { value: 0 },                          // flow clock (runs faster when agitated)
+    uWTilt: { value: new THREE.Vector2() },     // surface tilt, object space (x, z slopes)
+    uWLag: { value: 0 },                        // how far the water's spin trails the bottle
+    uWEnergy: { value: 0 },                     // 0 calm .. 1 sloshing
+    uWLevel: { value: DIM.fill - 0.045 },       // resting surface height
+    uWUp: { value: 1 },                         // 1 upright, 0 lying down (no visible surface)
+    uWStr: { value: 1 },
+    uWCam: { value: new THREE.Vector3(0, 3, 40) }, // camera in the water mesh's space
+  };
+  water.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, waterU);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWObj = transformed;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vWObj;
+uniform float uWT, uWLag, uWEnergy, uWLevel, uWUp, uWStr;
+uniform vec2 uWTilt;
+uniform vec3 uWCam;
+${CAUSTIC_GLSL}`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+{
+  // a point a little way inside the water along the view ray, so the light moves with depth
+  vec3 rd = normalize(vWObj - uWCam);
+  vec3 pin = vWObj + rd * 0.85;
+  float cl = cos(uWLag), sl = sin(uWLag);
+  pin.xz = mat2(cl, -sl, sl, cl) * pin.xz;
+  float facing = pow(clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 1.3);
+  // the water surface: a plane that tilts with the slosh and carries small ripples
+  float ang = atan(vWObj.x, vWObj.z);
+  float rip = (sin(ang * 5.0 + uWT * 3.1) + sin(ang * 3.0 - uWT * 2.3)) * (0.0025 + 0.01 * uWEnergy);
+  float d = vWObj.y - (uWLevel + dot(uWTilt, vWObj.xz) + rip);
+  float below = mix(1.0, smoothstep(0.012, -0.02, d), uWUp);
+  float c = hydorCaustic(vec2(pin.x * 1.25 + pin.z * 0.6, pin.y * 1.25), uWT);
+  totalEmissiveRadiance += vec3(0.86, 0.95, 1.0) * c * (0.075 + 0.09 * uWEnergy) * facing * below * uWStr;
+  // meniscus: total internal reflection makes the water line a thin bright band
+  float line = exp(-d * d / 0.00012) * uWUp;
+  totalEmissiveRadiance += vec3(0.95, 0.98, 1.0) * line * (0.32 + 0.25 * uWEnergy) * uWStr;
+}`);
+  };
+
   const shell = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     roughness: 0.06,
@@ -328,8 +393,18 @@ export async function createBottle({ quality = 'high', envIntensity = 1, condens
     materials: { water, shell, capMat },
     /** Per frame: decals facing the camera draw after the water (no refraction ghost);
      *  decals facing away stay opaque so the water refracts them, like real ink seen through. */
+    water: waterU,
+    /** Per-frame water state from the slosh simulation. */
+    setWater({ t, tiltX = 0, tiltZ = 0, lag = 0, energy = 0, up = 1 }) {
+      waterU.uWT.value = t;
+      waterU.uWTilt.value.set(tiltX, tiltZ);
+      waterU.uWLag.value = lag;
+      waterU.uWEnergy.value = energy;
+      waterU.uWUp.value = up;
+    },
     update(camera) {
       camera.getWorldPosition(tmpC);
+      waterMesh.worldToLocal(waterU.uWCam.value.copy(tmpC));
       for (const d of decals) {
         const a = d.userData.center;
         tmpN.set(Math.sin(a), 0, Math.cos(a)).transformDirection(d.matrixWorld);

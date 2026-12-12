@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CAUSTIC_GLSL } from './bottle.js';
 
 /* ------------------------------------------------------------------
    Studio lighting + backdrop, modelled on the brand's bottle film:
@@ -54,6 +55,11 @@ export function makeBackdrop() {
     uIntensity: { value: 1 },
     uAspect: { value: 1 },
     uTime: { value: 0 },
+    // light focused through the bottle onto the set behind it: centre (uv), half length/width
+    uCaus: { value: new THREE.Vector4(0.5, 0.5, 0.2, 0.05) },
+    uCausRot: { value: 0 },
+    uCausAmt: { value: 0 },
+    uCausT: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -67,6 +73,9 @@ export function makeBackdrop() {
       uniform vec2 uCenter, uRadius;
       uniform vec3 uColor, uTint;
       uniform float uTintAmt, uIntensity, uAspect, uTime;
+      uniform vec4 uCaus;
+      uniform float uCausRot, uCausAmt, uCausT;
+      ${CAUSTIC_GLSL}
       float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main() {
         vec2 p = vUv - uCenter;
@@ -76,6 +85,19 @@ export function makeBackdrop() {
         // soft falloff with a long tail, like a lit sweep fading to black
         float g = exp(-d * d * 1.8) * 0.78 + exp(-d * 2.4) * 0.07;
         vec3 col = mix(uColor, uTint * 0.55, uTintAmt) * g * uIntensity;
+        // caustic: the bottle acts as a water lens and throws rippling light on the set
+        if (uCausAmt > 0.001) {
+          vec2 q = vUv - uCaus.xy; q.x *= uAspect;
+          float cs = cos(uCausRot), sn = sin(uCausRot);
+          vec2 a = vec2(cs * q.x + sn * q.y, -sn * q.x + cs * q.y);   // a.y runs along the bottle
+          vec2 e = a / vec2(uCaus.w, uCaus.z);
+          float m = exp(-e.x * e.x * 1.8 - e.y * e.y * 2.2);
+          if (m > 0.004) {
+            float c = hydorCaustic(a / uCaus.w * 3.2, uCausT);
+            float focus = exp(-e.x * e.x * 14.0);                           // the cylinder's focus line
+            col += mix(vec3(1.0, 0.97, 0.93), uTint, uTintAmt * 0.5) * (c * 0.6 + focus * (0.18 + 0.22 * c)) * m * uCausAmt;
+          }
+        }
         // slight vignette
         col *= smoothstep(1.35, 0.25, length((vUv - 0.5) * vec2(uAspect, 1.0)));
         // dither: two-pixel noise kills 8-bit gradient banding
